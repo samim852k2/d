@@ -1,0 +1,736 @@
+/* =========================================================
+   Q2: Find the names of all employees who work for Sonali
+   ========================================================= */
+SELECT e.employee_name
+FROM employee e
+JOIN works w ON e.employee_name = w.employee_name
+WHERE w.company_name = 'Sonali';
+
+
+
+/* =========================================================
+   Q3: Names, streets and cities of employees
+       who work for Agrani
+   ========================================================= */
+SELECT e.employee_name, e.street, e.city
+FROM employee e
+JOIN works w ON e.employee_name = w.employee_name
+WHERE w.company_name = 'Agrani';
+
+
+
+/* =========================================================
+   Q4: Employees who work for Sonali and earn
+       more than 120000 per annum
+   ========================================================= */
+SELECT e.employee_name, e.street, e.city
+FROM employee e
+JOIN works w ON e.employee_name = w.employee_name
+WHERE w.company_name = 'Sonali'
+  AND w.salary * 12 > 120000;
+
+
+
+/* =========================================================
+   Q5: Employees who live in the same city as
+       the companies for which they work
+   ========================================================= */
+SELECT e.employee_name
+FROM employee e
+JOIN works w   ON e.employee_name = w.employee_name
+JOIN company c ON w.company_name = c.company_name
+WHERE e.city = c.city;
+
+
+
+/* =========================================================
+   Q6: Employees who live in the same city and street
+       as their managers
+   ========================================================= */
+SELECT e.employee_name
+FROM employee e
+JOIN manages m      ON e.employee_name = m.employee_name
+JOIN employee mgr   ON m.manager_name = mgr.employee_name
+WHERE e.city = mgr.city
+  AND e.street = mgr.street;
+
+
+
+/* =========================================================
+   Q7: Employees who do NOT work for Sonali Bank
+   ========================================================= */
+SELECT DISTINCT e.employee_name
+FROM employee e
+JOIN works w ON e.employee_name = w.employee_name
+WHERE w.company_name <> 'Sonali';
+
+
+
+/* =========================================================
+   Q8: Employees who earn more than each employee
+       of Janata Bank
+   ========================================================= */
+SELECT DISTINCT e.employee_name
+FROM employee e
+JOIN works w ON e.employee_name = w.employee_name
+JOIN works j ON j.company_name = 'Janata'
+WHERE w.salary > j.salary;
+
+
+
+/* =========================================================
+   Q9: Employees who earn more than the average salary
+       of their companies (JOIN version)
+   ========================================================= */
+SELECT w.employee_name
+FROM works w
+JOIN (
+    SELECT company_name, AVG(salary) AS avg_sal
+    FROM works
+    GROUP BY company_name
+) a ON w.company_name = a.company_name
+WHERE w.salary > a.avg_sal;
+
+
+
+/* =========================================================
+   Q10: Find the company that has the most employees
+   ========================================================= */
+SELECT w.company_name
+FROM works w
+GROUP BY w.company_name
+HAVING COUNT(*) >= ALL (
+    SELECT COUNT(*)
+    FROM works
+    GROUP BY company_name
+);
+
+
+
+/* =========================================================
+   Q11: Find the company that has the smallest payroll
+   ========================================================= */
+SELECT w.company_name
+FROM works w
+GROUP BY w.company_name
+HAVING SUM(w.salary) <= ALL (
+    SELECT SUM(salary)
+    FROM works
+    GROUP BY company_name
+);
+
+
+
+/* =========================================================
+   Q12: Companies whose employees earn a higher average
+        salary than Agrani Bank
+   ========================================================= */
+SELECT w.company_name
+FROM works w
+GROUP BY w.company_name
+HAVING AVG(w.salary) >
+       (SELECT AVG(salary)
+        FROM works
+        WHERE company_name = 'Agrani');
+
+
+
+/* =========================================================
+   Q13: Modify the database so that Arif now lives in Natore
+   ========================================================= */
+UPDATE employee
+SET city = 'Natore'
+WHERE employee_name = 'Arif';
+
+
+
+/* =========================================================
+   Q14: Give all employees of Agrani Bank a 10% raise
+   ========================================================= */
+UPDATE works
+SET salary = salary * 1.10
+WHERE company_name = 'Agrani';
+
+
+
+/* =========================================================
+   Q15: Give all managers of Agrani Bank a 10% salary raise
+   ========================================================= */
+UPDATE works w
+JOIN manages m ON w.employee_name = m.manager_name
+SET w.salary = w.salary * 1.10
+WHERE w.company_name = 'Agrani';
+
+
+
+/* =========================================================
+   Q16: Give all managers a 10% raise unless salary
+        becomes greater than 19000; then give only 3%
+   ========================================================= */
+UPDATE works w
+JOIN manages m ON w.employee_name = m.manager_name
+SET w.salary =
+    CASE
+        WHEN w.salary * 1.10 > 19000 THEN w.salary * 1.03
+        ELSE w.salary * 1.10
+    END;
+
+
+
+/* =========================================================
+   Q17: Delete all tuples in works for Janata Bank
+   ========================================================= */
+DELETE w
+FROM works w
+JOIN company c ON w.company_name = c.company_name
+WHERE c.company_name = 'Janata';
+
+
+
+/* =========================================================
+   Q18: Create a view of manager-name and average salary
+        of employees under that manager (JOIN)
+   ========================================================= */
+CREATE VIEW manager_avg_salary AS
+SELECT m.manager_name, AVG(w.salary) AS avg_salary
+FROM manages m
+JOIN works w ON m.employee_name = w.employee_name
+GROUP BY m.manager_name;
+
+
+
+
+
+/* =========================================================
+   1. How many copies of the book titled "DBMS"
+      are owned by the library branch "CSE Seminar Library"?
+   ---------------------------------------------------------
+   - book table থেকে DBMS বই বের করা
+   - book_copies দিয়ে কত কপি আছে তা নেওয়া
+   - library_branch দিয়ে নির্দিষ্ট branch filter করা
+   ========================================================= */
+SELECT bc.no_of_copies
+FROM book b
+JOIN book_copies bc ON b.book_id = bc.book_id
+JOIN library_branch lb ON bc.branch_id = lb.branch_id
+WHERE b.title = 'DBMS'
+  AND lb.branch_name = 'CSE Seminar Library';
+
+
+
+/* =========================================================
+   2. How many copies of the book titled "DBMS"
+      are owned by each library branch?
+   ---------------------------------------------------------
+   - DBMS বই select করা
+   - প্রতিটা branch অনুযায়ী copy সংখ্যা দেখানো
+   ========================================================= */
+SELECT lb.branch_name, bc.no_of_copies
+FROM book b
+JOIN book_copies bc ON b.book_id = bc.book_id
+JOIN library_branch lb ON bc.branch_id = lb.branch_id
+WHERE b.title = 'DBMS';
+
+
+
+/* =========================================================
+   3. Retrieve the names of all borrowers
+      who do NOT have any books checked out
+   ---------------------------------------------------------
+   - borrower table থেকে সব borrower নেওয়া
+   - যাদের card_no book_loan এ নাই তাদের select করা
+   ========================================================= */
+SELECT br.name
+FROM borrower br
+WHERE br.card_no NOT IN (
+  SELECT DISTINCT card_no
+  FROM book_loan
+);
+
+
+
+/* =========================================================
+   4. For each book loaned from "CSE Seminar Library"
+      and whose DueDate is TODAY,
+      retrieve book title, borrower name, borrower address
+   ---------------------------------------------------------
+   - নির্দিষ্ট branch = CSE Seminar Library
+   - DueDate = আজকের তারিখ (CURDATE())
+   ========================================================= */
+SELECT b.title, br.name, br.address
+FROM book_loan bl
+JOIN book b ON bl.book_id = b.book_id
+JOIN borrower br ON bl.card_no = br.card_no
+JOIN library_branch lb ON bl.branch_id = lb.branch_id
+WHERE lb.branch_name = 'CSE Seminar Library'
+  AND bl.due_date = CURDATE();
+
+
+
+/* =========================================================
+   5. For each library branch,
+      retrieve branch name and total number of books loaned
+   ---------------------------------------------------------
+   - LEFT JOIN ব্যবহার করা হয়েছে যাতে
+     যেসব branch থেকে কোন বই loan হয়নি সেগুলোও দেখায়
+   - COUNT দিয়ে মোট loan সংখ্যা বের করা
+   ========================================================= */
+SELECT lb.branch_name,
+       COUNT(bl.book_id) AS total_books_loaned
+FROM library_branch lb
+LEFT JOIN book_loan bl
+       ON lb.branch_id = bl.branch_id
+GROUP BY lb.branch_name;
+
+
+
+/* =========================================================
+   6. Retrieve name, address and number of books checked out
+      for borrowers who have MORE THAN TWO books checked out
+   ---------------------------------------------------------
+   - borrower অনুযায়ী GROUP BY
+   - HAVING ব্যবহার করা হয় aggregate condition এর জন্য
+   ========================================================= */
+SELECT br.name,
+       br.address,
+       COUNT(bl.book_id) AS books_checked_out
+FROM borrower br
+JOIN book_loan bl ON br.card_no = bl.card_no
+GROUP BY br.card_no, br.name, br.address
+HAVING COUNT(bl.book_id) > 2;
+
+
+
+/* =========================================================
+   7. For each book authored by "Ivan Bayross",
+      retrieve the title and number of copies
+      owned by "RU Central Library"
+   ---------------------------------------------------------
+   - author filter = Ivan Bayross
+   - branch filter = RU Central Library
+   ========================================================= */
+SELECT b.title, bc.no_of_copies
+FROM book b
+JOIN book_author ba ON b.book_id = ba.book_id
+JOIN book_copies bc ON b.book_id = bc.book_id
+JOIN library_branch lb ON bc.branch_id = lb.branch_id
+WHERE ba.author_name = 'Ivan Bayross'
+  AND lb.branch_name = 'RU Central Library';
+
+
+1️⃣ PUBLISHER 2️⃣ BORROWER 3️⃣ LIBRARY_BRANCH 4️⃣ BOOK 5️⃣ BOOK_AUTHOR 6️⃣ BOOK_COPIES 7️⃣ BOOK_LOAN evabe hbe na?
+
+
+DELIMITER $$
+
+CREATE TRIGGER trigger_name
+{BEFORE | AFTER} {INSERT | UPDATE | DELETE}
+ON table_name
+FOR EACH ROW
+BEGIN
+    -- SQL statements
+END$$
+  
+DELIMITER ;  /*
+==========================================================
+STEP 1 : Employee Table
+(Main Table)
+==========================================================
+*/
+
+CREATE TABLE Employee
+(
+    SSN CHAR(7) PRIMARY KEY,
+    Name VARCHAR(50),
+    Address VARCHAR(100),
+    Sex CHAR(1),
+    Salary INT,
+    DNo INT
+);
+
+
+
+/*
+==========================================================
+STEP 2 : Backup Table
+==========================================================
+*/
+
+CREATE TABLE employee_bak
+(
+    SSN CHAR(7),
+    Name VARCHAR(50),
+    Address VARCHAR(100),
+    Operation_Date DATETIME,
+    Operation_Type VARCHAR(20)
+);
+
+
+
+/*
+==========================================================
+BEFORE INSERT Trigger
+==========================================================
+*/
+
+DELIMITER $$
+
+CREATE TRIGGER employee_trig_before_insert
+BEFORE INSERT ON Employee
+FOR EACH ROW
+BEGIN
+    INSERT INTO employee_bak
+    VALUES
+    (
+        NEW.SSN,
+        NEW.Name,
+        NEW.Address,
+        NOW(),
+        'BEFORE INSERT'
+    );
+END$$
+
+DELIMITER ;
+
+
+
+/*
+==========================================================
+AFTER INSERT Trigger
+==========================================================
+*/
+
+DELIMITER $$
+
+CREATE TRIGGER employee_trig_after_insert
+AFTER INSERT ON Employee
+FOR EACH ROW
+BEGIN
+    INSERT INTO employee_bak
+    VALUES
+    (
+        NEW.SSN,
+        NEW.Name,
+        NEW.Address,
+        NOW(),
+        'AFTER INSERT'
+    );
+END$$
+
+DELIMITER ;
+
+
+
+/*
+==========================================================
+BEFORE UPDATE Trigger
+==========================================================
+*/
+
+DELIMITER $$
+
+CREATE TRIGGER employee_trig_before_update
+BEFORE UPDATE ON Employee
+FOR EACH ROW
+BEGIN
+    INSERT INTO employee_bak
+    VALUES
+    (
+        OLD.SSN,
+        OLD.Name,
+        OLD.Address,
+        NOW(),
+        'BEFORE UPDATE'
+    );
+END$$
+
+DELIMITER ;
+
+
+
+/*
+==========================================================
+AFTER UPDATE Trigger
+==========================================================
+*/
+
+DELIMITER $$
+
+CREATE TRIGGER employee_trig_after_update
+AFTER UPDATE ON Employee
+FOR EACH ROW
+BEGIN
+    INSERT INTO employee_bak
+    VALUES
+    (
+        OLD.SSN,
+        OLD.Name,
+        OLD.Address,
+        NOW(),
+        'AFTER UPDATE'
+    );
+END$$
+
+DELIMITER ;
+
+
+
+/*
+==========================================================
+BEFORE DELETE Trigger
+==========================================================
+*/
+
+DELIMITER $$
+
+CREATE TRIGGER employee_trig_before_delete
+BEFORE DELETE ON Employee
+FOR EACH ROW
+BEGIN
+    INSERT INTO employee_bak
+    VALUES
+    (
+        OLD.SSN,
+        OLD.Name,
+        OLD.Address,
+        NOW(),
+        'BEFORE DELETE'
+    );
+END$$
+
+DELIMITER ;
+
+
+
+/*
+==========================================================
+AFTER DELETE Trigger
+==========================================================
+*/
+
+DELIMITER $$
+
+CREATE TRIGGER employee_trig_after_delete
+AFTER DELETE ON Employee
+FOR EACH ROW
+BEGIN
+    INSERT INTO employee_bak
+    VALUES
+    (
+        OLD.SSN,
+        OLD.Name,
+        OLD.Address,
+        NOW(),
+        'AFTER DELETE'
+    );
+END$$
+
+DELIMITER ;
+
+
+
+/*
+==========================================================
+TEST INSERT
+==========================================================
+*/
+
+INSERT INTO Employee
+VALUES ('02CD456','Rahim','Dhaka','M',50000,1);
+
+
+
+/*
+==========================================================
+TEST UPDATE
+==========================================================
+*/
+
+UPDATE Employee
+SET Salary = 70000
+WHERE SSN = '02CD456';
+
+
+
+/*
+==========================================================
+TEST DELETE
+==========================================================
+*/
+
+DELETE FROM Employee
+WHERE SSN = '02CD456';
+
+
+
+/*
+==========================================================
+VIEW BACKUP TABLE
+==========================================================
+*/
+
+SELECT * FROM employee_bak;
+
+
+
+/*
+==========================================================
+Shortcut (Exam Memory)
+==========================================================
+
+INSERT  -> NEW
+UPDATE  -> OLD + NEW
+DELETE  -> OLD
+
+BEFORE -> operation এর আগে
+AFTER  -> operation এর পরে
+
+FOR EACH ROW ->
+প্রতিটি affected row-এর জন্য trigger চলবে
+==========================================================
+*/
+UPDATE table_name
+SET column1 = new_value1,
+    column2 = new_value2
+WHERE condition;
+
+📌 WHERE না দিলে পুরো table update হয়ে যাবে (Dangerous ⚠️)
+
+🔹 Example 1: Single column update
+-- Employee table-এ Rahim এর salary update
+UPDATE Employee
+SET Salary = 70000
+WHERE SSN = '02CD456';
+
+👉 এখানে
+
+SET → কোন value change হবে
+WHERE → কোন row update হবে
+🔹 Example 2: Multiple column update
+UPDATE Employee
+SET Salary = 80000,
+    Address = 'Chittagong'
+WHERE SSN = '02CD456';
+🔹 Example 3: Condition based update
+-- যাদের salary 30000 এর কম, তাদের salary 35000 করা
+UPDATE Employee
+SET Salary = 35000
+WHERE Salary < 30000;
+🔹 Example 4: Update without WHERE (⚠️ avoid unless needed)
+-- Employee table-এর সব employee এর salary update হবে
+UPDATE Employee
+SET Salary = Salary + 5000;
+🔹 Trigger থাকলে কী হবে?
+
+👉 যদি BEFORE UPDATE / AFTER UPDATE trigger থাকে,
+👉 এই UPDATE চালালে trigger automatic execute হবে
+
+UPDATE Employee
+SET Salary = 70000
+WHERE SSN = '02CD456';
+
+➡️ employee_bak table-এ
+
+BEFORE UPDATE
+AFTER UPDATE
+দুইটার log insert হবে ✅
+✍️ Exam-ready short note
+
+The UPDATE statement is used to modify existing records in a table. The WHERE clause specifies which rows to update. If triggers are defined on the table, they execute automatically during the update operation.
+
+আর চাইলে আমি UPDATE + Trigger flow diagram, বা MCQ short answer version করে দিতে পারি baby 😌 
+-- Employee table থেকে নির্দিষ্ট employee delete
+DELETE FROM Employee
+WHERE SSN = '02CD456';
+Example 1: Employee table থেকে column delete
+-- Employee table থেকে Sex column delete
+ALTER TABLE Employee
+DROP COLUMN Sex;
+🔹 Example 2: একাধিক column delete (MySQL)
+ALTER TABLE Employee
+DROP COLUMN Address,
+DROP COLUMN DNo;
+⚠️ Important Notes (Exam point)
+DROP COLUMN করলে data permanently delete হয়
+Rollback করা যায় না (normal DELETE-এর মতো না)
+Trigger fire হয় না (INSERT/UPDATE/DELETE trigger only)
+START TRANSACTION;
+-- change করো
+ROLLBACK;   -- বাতিল
+-- অথবা
+COMMIT;     -- permanent
+✅ Example 1: DELETE rollback
+START TRANSACTION;
+
+DELETE FROM Employee
+WHERE SSN = '02CD456';
+
+ROLLBACK;
+
+✔️ Result:
+
+Row delete হবে ❌
+আগের মতো Employee table-এ থাকবে ✅ 
+INSERT INTO employee (employee_name, street, city) VALUES
+('Arif',   '51 Upashahar',     'Rajshahi'),
+('Sumon',  '52 East Moynamati','Moynamati'),
+('Sagor',  'Neemgachhi',       'Sirajgong'),
+('Abdul',  'Binodpur',         'Rajshahi'),
+('Himesh', 'Nazrul Avenue',    'Dhaka'),
+('Amirul', 'Chawk Bazar',      'Sylhet'),
+('Sajib',  '99 North',         'Chittagong');
+
+Parent Table: employee
+CREATE TABLE employee (
+  employee_name VARCHAR(20) PRIMARY KEY,
+  street VARCHAR(30),
+  city VARCHAR(20)
+);
+
+👉 এখানে employee_name হলো Primary Key
+👉 কোনো Foreign Key নেই → তাই parent table
+
+2️⃣ Child Table: works (Foreign Key সহ)
+CREATE TABLE works (
+  employee_name VARCHAR(20),
+  company_name VARCHAR(20),
+  salary INT,
+  FOREIGN KEY (employee_name) REFERENCES employee(employee_name)
+);
+
+👉 এখানে:
+
+employee_name হলো Foreign Key
+এটা employee(employee_name) কে reference করে
+
+📌 তাই works হলো child table
+
+🔹 Correct Insertion Order
+✅ আগে Parent Table
+INSERT INTO employee VALUES
+('Arif', 'Upashahar', 'Rajshahi'),
+('Sumon', 'East Moynamati', 'Sylhet');
+✅ তারপর Child Table
+INSERT INTO works VALUES
+('Sumon', 'Agrani', 12000);
+
+✔️ কাজ করবে — কারণ Sumon employee টেবিলে আছে
+
+🔹 ❌ ভুল Insertion (Exam Favorite)
+INSERT INTO works VALUES
+('Himesh', 'Agrani', 6000);
+
+❌ Error আসবে কারণ:
+
+Himesh employee টেবিলে নাই
+Foreign key constraint fails
+🔹 Another Example (manages Table)
+CREATE TABLE manages (
+  employee_name VARCHAR(20),
+  manager_name VARCHAR(20),
+  FOREIGN KEY (employee_name) REFERENCES employee(employee_name),
+  FOREIGN KEY (manager_name) REFERENCES employee(employee_name)
+);
+
+👉 একই parent table (employee) থেকে
+👉 দুইটা foreign key
